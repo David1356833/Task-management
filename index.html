@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager - Organize Your Projects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-blue: #2563EB;
+            --light-blue: #3B82F6;
+            --very-light-blue: #DBEAFE;
+            --primary-green: #10B981;
+            --light-green: #34D399;
+            --very-light-green: #DCFCE7;
+            --high-priority: #EF4444;
+            --medium-priority: #F59E0B;
+            --low-priority: #6B7280;
+            
+            --light-bg: #FFFFFF;
+            --light-secondary: #F3F4F6;
+            --light-tertiary: #E5E7EB;
+            --light-text: #1F2937;
+            
+            --dark-bg: #111827;
+            --dark-secondary: #1F2937;
+            --dark-tertiary: #374151;
+            --dark-text: #F3F4F6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light-bg);
+            color: var(--light-text);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            background: var(--dark-bg);
+            color: var(--dark-text);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--light-green) 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .project-selector {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .project-selector:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .theme-toggle, .menu-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .theme-toggle:hover, .menu-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Main Container */
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--light-secondary);
+            border-right: 1px solid var(--light-tertiary);
+            overflow-y: auto;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .sidebar {
+            background: var(--dark-secondary);
+            border-right-color: var(--dark-tertiary);
+        }
+
+        .sidebar-section {
+            margin-bottom: 25px;
+        }
+
+        .sidebar-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--light-text);
+            opacity: 0.6;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        body.dark-mode .sidebar-title {
+            color: var(--dark-text);
+        }
+
+        .project-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .project-item {
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: var(--light-bg);
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        body.dark-mode .project-item {
+            background: var(--dark-tertiary);
+        }
+
+        .project-item:hover {
+            background: var(--very-light-blue);
+        }
+
+        body.dark-mode .project-item:hover {
+            background: var(--dark-tertiary);
+        }
+
+        .project-item.active {
+            background: var(--very-light-blue);
+            border-left-color: var(--primary-blue);
+            font-weight: 600;
+        }
+
+        body.dark-mode .project-item.active {
+            background: rgba(37, 99, 235, 0.2);
+            border-left-color: var(--light-blue);
+        }
+
+        .project-actions {
+            display: none;
+            gap: 5px;
+        }
+
+        .project-item:hover .project-actions {
+            display: flex;
+        }
+
+        .project-actions button {
+            background: none;
+            border: none;
+            color: var(--light-text);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 5px;
+        }
+
+        body.dark-mode .project-actions button {
+            color: var(--dark-text);
+        }
+
+        .new-project-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            margin-bottom: 20px;
+        }
+
+        .new-project-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .sidebar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 20px;
+            border-top: 1px solid var(--light-tertiary);
+            padding-top: 15px;
+        }
+
+        body.dark-mode .sidebar-actions {
+            border-top-color: var(--dark-tertiary);
+        }
+
+        .sidebar-actions button {
+            padding: 10px 12px;
+            background: var(--light-bg);
+            border: 1px solid var(--light-tertiary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .sidebar-actions button {
+            background: var(--dark-tertiary);
+            border-color: var(--dark-tertiary);
+            color: var(--dark-text);
+        }
+
+        .sidebar-actions button:hover {
+            background: var(--very-light-blue);
+            border-color: var(--primary-blue);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .kanban-container {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            overflow-x: auto;
+            flex: 1;
+            background: var(--light-secondary);
+        }
+
+        body.dark-mode .kanban-container {
+            background: var(--dark-bg);
+        }
+
+        .column {
+            flex: 0 0 300px;
+            display: flex;
+            flex-direction: column;
+            background: var(--light-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        body.dark-mode .column {
+            background: var(--dark-secondary);
+        }
+
+        .column-header {
+            padding: 18px;
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--light-blue) 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .column-header.in-progress {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        }
+
+        .column-header.done {
+            background: linear-gradient(135deg, #10B981 0%, #34D399 100%);
+        }
+
+        .column-count {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .tasks-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .task-card {
+            background: var(--light-secondary);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark-mode .task-card {
+            background: var(--dark-tertiary);
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .task-card.priority-high {
+            border-left-color: var(--high-priority);
+        }
+
+        .task-card.priority-medium {
+            border-left-color: var(--medium-priority);
+        }
+
+        .task-card.priority-low {
+            border-left-color: var(--low-priority);
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+        }
+
+        .priority-badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .priority-badge.high {
+            background: var(--high-priority);
+        }
+
+        .priority-badge.medium {
+            background: var(--medium-priority);
+        }
+
+        .priority-badge.low {
+            background: var(--low-priority);
+        }
+
+        .due-date {
+            padding: 3px 8px;
+            background: var(--very-light-blue);
+            border-radius: 4px;
+            color: var(--primary-blue);
+            font-weight: 500;
+        }
+
+        body.dark-mode .due-date {
+            background: rgba(37, 99, 235, 0.2);
+            color: var(--light-blue);
+        }
+
+        .subtask-count {
+            padding: 3px 8px;
+            background: var(--very-light-green);
+            border-radius: 4px;
+            color: var(--primary-green);
+            font-weight: 500;
+        }
+
+        body.dark-mode .subtask-count {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--light-green);
+        }
+
+        .add-task-btn {
+            padding: 12px;
+            background: var(--light-secondary);
+            border: 2px dashed var(--light-tertiary);
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--light-text);
+            font-weight: 600;
+            transition: all 0.2s ease;
+            margin-top: auto;
+        }
+
+        body.dark-mode .add-task-btn {
+            background: var(--dark-tertiary);
+            border-color: var(--dark-tertiary);
+            color: var(--dark-text);
+        }
+
+        .add-task-btn:hover {
+            background: var(--very-light-blue);
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--light-bg);
+            border-radius: 12px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        body.dark-mode .modal-content {
+            background: var(--dark-secondary);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--light-tertiary);
+            padding-bottom: 15px;
+        }
+
+        body.dark-mode .modal-header {
+            border-bottom-color: var(--dark-tertiary);
+        }
+
+        .modal-header h2 {
+            font-size: 22px;
+            color: var(--primary-blue);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--light-text);
+        }
+
+        body.dark-mode .close-btn {
+            color: var(--dark-text);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--light-tertiary);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .form-group input,
+        body.dark-mode .form-group textarea,
+        body.dark-mode .form-group select {
+            background: var(--dark-tertiary);
+            border-color: var(--dark-tertiary);
+            color: var(--dark-text);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--light-blue) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--light-secondary);
+            color: var(--light-text);
+            border: 1px solid var(--light-tertiary);
+        }
+
+        body.dark-mode .btn-secondary {
+            background: var(--dark-tertiary);
+            color: var(--dark-text);
+            border-color: var(--dark-tertiary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--light-tertiary);
+        }
+
+        .btn-danger {
+            background: var(--high-priority);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            opacity: 0.9;
+        }
+
+        .subtasks-section {
+            background: var(--light-secondary);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        body.dark-mode .subtasks-section {
+            background: var(--dark-tertiary);
+        }
+
+        .subtask-item {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .subtask-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .subtask-item label {
+            flex: 1;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .subtask-item .delete-subtask {
+            background: none;
+            border: none;
+            color: var(--high-priority);
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .add-subtask-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .add-subtask-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--light-tertiary);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        body.dark-mode .add-subtask-row input {
+            background: var(--dark-tertiary);
+            border-color: var(--dark-tertiary);
+            color: var(--dark-text);
+        }
+
+        .add-subtask-row button {
+            padding: 8px 12px;
+            background: var(--primary-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--light-tertiary);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-blue);
+        }
+
+        body.dark-mode ::-webkit-scrollbar-thumb {
+            background: var(--dark-tertiary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 200px;
+                border-right: none;
+                border-bottom: 1px solid var(--light-tertiary);
+                display: flex;
+                overflow-x: auto;
+            }
+
+            .sidebar-section {
+                flex: 0 0 auto;
+                min-width: 200px;
+            }
+
+            .kanban-container {
+                flex-direction: column;
+            }
+
+            .column {
+                flex: 0 0 auto;
+                min-height: 400px;
+            }
+
+            .modal-content {
+                width: 95%;
+                max-width: 100%;
+            }
+        }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--light-text);
+            opacity: 0.5;
+            font-size: 14px;
+        }
+
+        body.dark-mode .empty-state {
+            color: var(--dark-text);
+        }
+
+        .tag-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--very-light-green);
+            color: var(--primary-green);
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        body.dark-mode .tag-badge {
+            background: rgba(16, 185, 129, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>📋 Task Manager</h1>
+        <div class="header-controls">
+            <select class="project-selector" id="projectSelector">
+                <option>Select a project...</option>
+            </select>
+            <button class="theme-toggle" id="themeToggle">🌙</button>
+            <button class="menu-btn" id="menuBtn">☰</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-section">
+                <button class="new-project-btn" id="newProjectBtn">+ New Project</button>
+                <div class="sidebar-title">Your Projects</div>
+                <div class="project-list" id="projectList"></div>
+            </div>
+            <div class="sidebar-section sidebar-actions">
+                <button id="shareBtn">👥 Share Project</button>
+                <button id="exportBtn">📥 Export</button>
+                <button id="importBtn">📤 Import</button>
+                <button id="backupBtn">💾 Backup</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="kanban-container" id="kanbanContainer"></div>
+        </div>
+    </div>
+
+    <!-- Modal for Task/Project -->
+    <div class="modal" id="modal">
+        <div class="modal-content" id="modalContent">
+            <!-- Content will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        // Data Management
+        class TaskManager {
+            constructor() {
+                this.projects = this.loadFromStorage() || [];
+                this.currentProjectId = null;
+                this.darkMode = localStorage.getItem('darkMode') === 'true';
+                this.init();
+            }
+
+            init() {
+                this.applyDarkMode();
+                this.setupEventListeners();
+                this.renderProjects();
+                if (this.projects.length > 0) {
+                    this.selectProject(this.projects[0].id);
+                }
+            }
+
+            setupEventListeners() {
+                document.getElementById('newProjectBtn').addEventListener('click', () => this.showNewProjectModal());
+                document.getElementById('themeToggle').addEventListener('click', () => this.toggleDarkMode());
+                document.getElementById('shareBtn').addEventListener('click', () => this.shareProject());
+                document.getElementById('exportBtn').addEventListener('click', () => this.exportProject());
+                document.getElementById('importBtn').addEventListener('click', () => this.importProject());
+                document.getElementById('backupBtn').addEventListener('click', () => this.backupAll());
+                document.getElementById('projectSelector').addEventListener('change', (e) => {
+                    const projectId = e.target.value;
+                    if (projectId) this.selectProject(projectId);
+                });
+                document.getElementById('menuBtn').addEventListener('click', () => this.toggleSidebar());
+            }
+
+            // Project Management
+            createProject(name) {
+                const project = {
+                    id: Date.now().toString(),
+                    name: name,
+                    createdAt: new Date().toISOString(),
+                    tasks: []
+                };
+                this.projects.push(project);
+                this.saveToStorage();
+                this.renderProjects();
+                return project;
+            }
+
+            deleteProject(projectId) {
+                this.projects = this.projects.filter(p => p.id !== projectId);
+                this.saveToStorage();
+                if (this.currentProjectId === projectId) {
+                    this.currentProjectId = this.projects.length > 0 ? this.projects[0].id : null;
+                }
+                this.renderProjects();
+                if (this.currentProjectId) this.renderKanban();
+            }
+
+            renameProject(projectId, newName) {
+                const project = this.projects.find(p => p.id === projectId);
+                if (project) {
+                    project.name = newName;
+                    this.saveToStorage();
+                    this.renderProjects();
+                }
+            }
+
+            selectProject(projectId) {
+                this.currentProjectId = projectId;
+                this.renderProjects();
+                this.renderKanban();
+                document.getElementById('projectSelector').value = projectId;
+            }
+
+            // Task Management
+            createTask(status, title, description, priority, dueDate, tag) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const task = {
+                    id: Date.now().toString(),
+                    status: status || 'backlog',
+                    title: title,
+                    description: description,
+                    priority: priority || 'low',
+                    dueDate: dueDate,
+                    tag: tag,
+                    subtasks: [],
+                    createdAt: new Date().toISOString()
+                };
+                project.tasks.push(task);
+                this.saveToStorage();
+                this.renderKanban();
+                return task;
+            }
+
+            updateTask(taskId, updates) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const task = project.tasks.find(t => t.id === taskId);
+                if (task) {
+                    Object.assign(task, updates);
+                    this.saveToStorage();
+                    this.renderKanban();
+                }
+            }
+
+            deleteTask(taskId) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                project.tasks = project.tasks.filter(t => t.id !== taskId);
+                this.saveToStorage();
+                this.renderKanban();
+            }
+
+            moveTask(taskId, newStatus) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const task = project.tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.status = newStatus;
+                    this.saveToStorage();
+                    this.renderKanban();
+                }
+            }
+
+            addSubtask(taskId, subtaskText) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const task = project.tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.subtasks.push({
+                        id: Date.now().toString(),
+                        text: subtaskText,
+                        completed: false
+                    });
+                    this.saveToStorage();
+                }
+            }
+
+            toggleSubtask(taskId, subtaskId) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const task = project.tasks.find(t => t.id === taskId);
+                if (task) {
+                    const subtask = task.subtasks.find(s => s.id === subtaskId);
+                    if (subtask) {
+                        subtask.completed = !subtask.completed;
+                        this.saveToStorage();
+                    }
+                }
+            }
+
+            deleteSubtask(taskId, subtaskId) {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const task = project.tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.subtasks = task.subtasks.filter(s => s.id !== subtaskId);
+                    this.saveToStorage();
+                }
+            }
+
+            getCurrentProject() {
+                return this.projects.find(p => p.id === this.currentProjectId);
+            }
+
+            // Rendering
+            renderProjects() {
+                const projectList = document.getElementById('projectList');
+                projectList.innerHTML = '';
+
+                this.projects.forEach(project => {
+                    const projectItem = document.createElement('div');
+                    projectItem.className = `project-item ${project.id === this.currentProjectId ? 'active' : ''}`;
+                    projectItem.innerHTML = `
+                        <span>${project.name}</span>
+                        <div class="project-actions">
+                            <button onclick="taskManager.renameProjectUI('${project.id}')">✎</button>
+                            <button onclick="taskManager.deleteProject('${project.id}')">✕</button>
+                        </div>
+                    `;
+                    projectItem.addEventListener('click', (e) => {
+                        if (!e.target.closest('.project-actions')) {
+                            this.selectProject(project.id);
+                        }
+                    });
+                    projectList.appendChild(projectItem);
+                });
+
+                // Update project selector
+                const selector = document.getElementById('projectSelector');
+                selector.innerHTML = '<option value="">Select a project...</option>';
+                this.projects.forEach(project => {
+                    const option = document.createElement('option');
+                    option.value = project.id;
+                    option.textContent = project.name;
+                    selector.appendChild(option);
+                });
+            }
+
+            renderKanban() {
+                const project = this.getCurrentProject();
+                const container = document.getElementById('kanbanContainer');
+                container.innerHTML = '';
+
+                if (!project) {
+                    container.innerHTML = '<div class="empty-state">Create a project to get started!</div>';
+                    return;
+                }
+
+                const statuses = ['backlog', 'todo', 'in-progress', 'done'];
+                const statusLabels = {
+                    'backlog': '📋 Backlog',
+                    'todo': '🚀 To Do',
+                    'in-progress': '⚙️ In Progress',
+                    'done': '✅ Done'
+                };
+
+                statuses.forEach(status => {
+                    const tasks = project.tasks.filter(t => t.status === status);
+                    const column = document.createElement('div');
+                    column.className = `column ${status === 'in-progress' ? 'in-progress' : ''} ${status === 'done' ? 'done' : ''}`;
+
+                    const header = document.createElement('div');
+                    header.className = `column-header ${status === 'in-progress' ? 'in-progress' : ''} ${status === 'done' ? 'done' : ''}`;
+                    header.innerHTML = `
+                        <span>${statusLabels[status]}</span>
+                        <span class="column-count">${tasks.length}</span>
+                    `;
+
+                    const tasksList = document.createElement('div');
+                    tasksList.className = 'tasks-list';
+                    tasksList.id = `column-${status}`;
+
+                    tasks.forEach(task => {
+                        const taskCard = this.createTaskCard(task);
+                        tasksList.appendChild(taskCard);
+                    });
+
+                    const addBtn = document.createElement('button');
+                    addBtn.className = 'add-task-btn';
+                    addBtn.textContent = '+ Add Task';
+                    addBtn.addEventListener('click', () => this.showTaskModal(status));
+
+                    column.appendChild(header);
+                    column.appendChild(tasksList);
+                    column.appendChild(addBtn);
+                    container.appendChild(column);
+
+                    // Setup drag and drop
+                    tasksList.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        tasksList.style.backgroundColor = 'rgba(37, 99, 235, 0.1)';
+                    });
+
+                    tasksList.addEventListener('dragleave', (e) => {
+                        tasksList.style.backgroundColor = '';
+                    });
+
+                    tasksList.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        tasksList.style.backgroundColor = '';
+                        const taskId = e.dataTransfer.getData('taskId');
+                        this.moveTask(taskId, status);
+                    });
+                });
+            }
+
+            createTaskCard(task) {
+                const card = document.createElement('div');
+                card.className = `task-card priority-${task.priority}`;
+                card.draggable = true;
+
+                const completedSubtasks = task.subtasks.filter(s => s.completed).length;
+                const subtaskText = task.subtasks.length > 0 ? `${completedSubtasks}/${task.subtasks.length}` : '';
+
+                let dueText = '';
+                if (task.dueDate) {
+                    const dueDate = new Date(task.dueDate);
+                    const today = new Date();
+                    const tomorrow = new Date(today);
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+
+                    if (dueDate.toDateString() === today.toDateString()) {
+                        dueText = 'Due: Today';
+                    } else if (dueDate.toDateString() === tomorrow.toDateString()) {
+                        dueText = 'Due: Tomorrow';
+                    } else {
+                        dueText = `Due: ${dueDate.toLocaleDateString()}`;
+                    }
+                }
+
+                card.innerHTML = `
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-meta">
+                        <span class="priority-badge ${task.priority}">${task.priority.toUpperCase()}</span>
+                        ${dueText ? `<span class="due-date">⏰ ${dueText}</span>` : ''}
+                        ${task.tag ? `<span class="tag-badge">🏷️ ${task.tag}</span>` : ''}
+                        ${subtaskText ? `<span class="subtask-count">📝 ${subtaskText}</span>` : ''}
+                    </div>
+                `;
+
+                card.addEventListener('click', () => this.showTaskDetail(task.id));
+                card.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('taskId', task.id);
+                });
+
+                return card;
+            }
+
+            // Modals
+            showNewProjectModal() {
+                const modal = document.getElementById('modal');
+                const content = document.getElementById('modalContent');
+
+                content.innerHTML = `
+                    <div class="modal-header">
+                        <h2>Create New Project</h2>
+                        <button class="close-btn" onclick="document.getElementById('modal').classList.remove('active')">✕</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="projectName">Project Name</label>
+                        <input type="text" id="projectName" placeholder="Enter project name" autofocus>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="document.getElementById('modal').classList.remove('active')">Cancel</button>
+                        <button class="btn btn-primary" onclick="taskManager.createProjectFromModal()">Create Project</button>
+                    </div>
+                `;
+
+                modal.classList.add('active');
+                document.getElementById('projectName').focus();
+                document.getElementById('projectName').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.createProjectFromModal();
+                });
+            }
+
+            createProjectFromModal() {
+                const projectName = document.getElementById('projectName').value.trim();
+                if (projectName) {
+                    const project = this.createProject(projectName);
+                    this.selectProject(project.id);
+                    document.getElementById('modal').classList.remove('active');
+                }
+            }
+
+            renameProjectUI(projectId) {
+                const project = this.projects.find(p => p.id === projectId);
+                if (!project) return;
+
+                const newName = prompt('Enter new project name:', project.name);
+                if (newName && newName.trim()) {
+                    this.renameProject(projectId, newName.trim());
+                }
+            }
+
+            showTaskModal(status) {
+                const modal = document.getElementById('modal');
+                const content = document.getElementById('modalContent');
+
+                content.innerHTML = `
+                    <div class="modal-header">
+                        <h2>Create New Task</h2>
+                        <button class="close-btn" onclick="document.getElementById('modal').classList.remove('active')">✕</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskTitle">Task Title</label>
+                        <input type="text" id="taskTitle" placeholder="Enter task title" autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskDescription">Description</label>
+                        <textarea id="taskDescription" placeholder="Enter task description"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="taskPriority">Priority</label>
+                            <select id="taskPriority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="taskTag">Tag</label>
+                            <input type="text" id="taskTag" placeholder="Enter tag">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskDueDate">Due Date</label>
+                        <input type="date" id="taskDueDate">
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="document.getElementById('modal').classList.remove('active')">Cancel</button>
+                        <button class="btn btn-primary" onclick="taskManager.createTaskFromModal('${status}')">Create Task</button>
+                    </div>
+                `;
+
+                modal.classList.add('active');
+                document.getElementById('taskTitle').focus();
+            }
+
+            createTaskFromModal(status) {
+                const title = document.getElementById('taskTitle').value.trim();
+                const description = document.getElementById('taskDescription').value.trim();
+                const priority = document.getElementById('taskPriority').value;
+                const dueDate = document.getElementById('taskDueDate').value;
+                const tag = document.getElementById('taskTag').value.trim();
+
+                if (title) {
+                    this.createTask(status, title, description, priority, dueDate, tag);
+                    document.getElementById('modal').classList.remove('active');
+                }
+            }
+
+            showTaskDetail(taskId) {
+                const project = this.getCurrentProject();
+                const task = project.tasks.find(t => t.id === taskId);
+                if (!task) return;
+
+                const modal = document.getElementById('modal');
+                const content = document.getElementById('modalContent');
+
+                const completedSubtasks = task.subtasks.filter(s => s.completed).length;
+                const subtasksHTML = task.subtasks.map(s => `
+                    <div class="subtask-item">
+                        <input type="checkbox" ${s.completed ? 'checked' : ''} onchange="taskManager.toggleSubtask('${task.id}', '${s.id}'); document.getElementById('subtasksSection').innerHTML = taskManager.getSubtasksHTML('${task.id}')">
+                        <label style="text-decoration: ${s.completed ? 'line-through' : 'none'}">${s.text}</label>
+                        <button class="delete-subtask" onclick="taskManager.deleteSubtask('${task.id}', '${s.id}'); document.getElementById('subtasksSection').innerHTML = taskManager.getSubtasksHTML('${task.id}')">✕</button>
+                    </div>
+                `).join('');
+
+                content.innerHTML = `
+                    <div class="modal-header">
+                        <h2>Task Details</h2>
+                        <button class="close-btn" onclick="document.getElementById('modal').classList.remove('active')">✕</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="editTaskTitle" value="${task.title}">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="editTaskDescription">${task.description}</textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="editTaskStatus">
+                                <option value="backlog" ${task.status === 'backlog' ? 'selected' : ''}>Backlog</option>
+                                <option value="todo" ${task.status === 'todo' ? 'selected' : ''}>To Do</option>
+                                <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>In Progress</option>
+                                <option value="done" ${task.status === 'done' ? 'selected' : ''}>Done</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select id="editTaskPriority">
+                                <option value="low" ${task.priority === 'low' ? 'selected' : ''}>Low</option>
+                                <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>Medium</option>
+                                <option value="high" ${task.priority === 'high' ? 'selected' : ''}>High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="date" id="editTaskDueDate" value="${task.dueDate || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>Tag</label>
+                        <input type="text" id="editTaskTag" value="${task.tag || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>Subtasks (${completedSubtasks}/${task.subtasks.length})</label>
+                        <div class="subtasks-section" id="subtasksSection">
+                            ${subtasksHTML}
+                            <div class="add-subtask-row">
+                                <input type="text" id="newSubtaskText" placeholder="Add a new subtask...">
+                                <button onclick="taskManager.addSubtaskFromModal('${task.id}')">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-danger" onclick="taskManager.deleteTask('${task.id}'); document.getElementById('modal').classList.remove('active')">Delete Task</button>
+                        <button class="btn btn-secondary" onclick="document.getElementById('modal').classList.remove('active')">Close</button>
+                        <button class="btn btn-primary" onclick="taskManager.updateTaskFromModal('${task.id}')">Save Changes</button>
+                    </div>
+                `;
+
+                modal.classList.add('active');
+            }
+
+            getSubtasksHTML(taskId) {
+                const project = this.getCurrentProject();
+                const task = project.tasks.find(t => t.id === taskId);
+                if (!task) return '';
+
+                return task.subtasks.map(s => `
+                    <div class="subtask-item">
+                        <input type="checkbox" ${s.completed ? 'checked' : ''} onchange="taskManager.toggleSubtask('${task.id}', '${s.id}'); document.getElementById('subtasksSection').innerHTML = taskManager.getSubtasksHTML('${task.id}')">
+                        <label style="text-decoration: ${s.completed ? 'line-through' : 'none'}">${s.text}</label>
+                        <button class="delete-subtask" onclick="taskManager.deleteSubtask('${task.id}', '${s.id}'); document.getElementById('subtasksSection').innerHTML = taskManager.getSubtasksHTML('${task.id}')">✕</button>
+                    </div>
+                `).join('') + `
+                    <div class="add-subtask-row">
+                        <input type="text" id="newSubtaskText" placeholder="Add a new subtask...">
+                        <button onclick="taskManager.addSubtaskFromModal('${task.id}')">Add</button>
+                    </div>
+                `;
+            }
+
+            addSubtaskFromModal(taskId) {
+                const input = document.getElementById('newSubtaskText');
+                const text = input.value.trim();
+                if (text) {
+                    this.addSubtask(taskId, text);
+                    document.getElementById('subtasksSection').innerHTML = this.getSubtasksHTML(taskId);
+                }
+            }
+
+            updateTaskFromModal(taskId) {
+                const updates = {
+                    title: document.getElementById('editTaskTitle').value,
+                    description: document.getElementById('editTaskDescription').value,
+                    status: document.getElementById('editTaskStatus').value,
+                    priority: document.getElementById('editTaskPriority').value,
+                    dueDate: document.getElementById('editTaskDueDate').value,
+                    tag: document.getElementById('editTaskTag').value
+                };
+                this.updateTask(taskId, updates);
+                document.getElementById('modal').classList.remove('active');
+            }
+
+            // Export/Import
+            exportProject() {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const dataStr = JSON.stringify(project, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${project.name}-${Date.now()}.json`;
+                link.click();
+            }
+
+            importProject() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.addEventListener('load', (event) => {
+                        try {
+                            const project = JSON.parse(event.target.result);
+                            project.id = Date.now().toString();
+                            this.projects.push(project);
+                            this.saveToStorage();
+                            this.renderProjects();
+                            alert('Project imported successfully!');
+                        } catch (err) {
+                            alert('Error importing project: ' + err.message);
+                        }
+                    });
+                    reader.readAsText(file);
+                });
+                input.click();
+            }
+
+            backupAll() {
+                const dataStr = JSON.stringify(this.projects, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `task-manager-backup-${Date.now()}.json`;
+                link.click();
+            }
+
+            shareProject() {
+                const project = this.getCurrentProject();
+                if (!project) return;
+
+                const shareData = btoa(JSON.stringify(project));
+                const shareUrl = `${window.location.origin}${window.location.pathname}?import=${shareData}`;
+                
+                const modal = document.getElementById('modal');
+                const content = document.getElementById('modalContent');
+
+                content.innerHTML = `
+                    <div class="modal-header">
+                        <h2>Share Project</h2>
+                        <button class="close-btn" onclick="document.getElementById('modal').classList.remove('active')">✕</button>
+                    </div>
+                    <p>Share this link with others:</p>
+                    <div class="form-group">
+                        <input type="text" value="${shareUrl}" readonly id="shareUrl">
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="document.getElementById('modal').classList.remove('active')">Close</button>
+                        <button class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('shareUrl').value); alert('Copied to clipboard!')">Copy Link</button>
+                    </div>
+                `;
+
+                modal.classList.add('active');
+            }
+
+            // Storage
+            saveToStorage() {
+                localStorage.setItem('taskManagerProjects', JSON.stringify(this.projects));
+            }
+
+            loadFromStorage() {
+                const data = localStorage.getItem('taskManagerProjects');
+                return data ? JSON.parse(data) : null;
+            }
+
+            // Theme
+            toggleDarkMode() {
+                this.darkMode = !this.darkMode;
+                localStorage.setItem('darkMode', this.darkMode);
+                this.applyDarkMode();
+            }
+
+            applyDarkMode() {
+                if (this.darkMode) {
+                    document.body.classList.add('dark-mode');
+                    document.getElementById('themeToggle').textContent = '☀️';
+                } else {
+                    document.body.classList.remove('dark-mode');
+                    document.getElementById('themeToggle').textContent = '🌙';
+                }
+            }
+
+            toggleSidebar() {
+                const sidebar = document.getElementById('sidebar');
+                sidebar.style.display = sidebar.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        // Initialize
+        const taskManager = new TaskManager();
+
+        // Close modal on background click
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('active');
+            }
+        });
+
+        // Keyboard shortcut: Escape to close modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.getElementById('modal').classList.remove('active');
+            }
+        });
+
+        // Check for import from URL
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('import')) {
+            try {
+                const project = JSON.parse(atob(params.get('import')));
+                project.id = Date.now().toString();
+                taskManager.projects.push(project);
+                taskManager.saveToStorage();
+                taskManager.renderProjects();
+                taskManager.selectProject(project.id);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            } catch (err) {
+                console.error('Error importing shared project:', err);
+            }
+        }
+    </script>
+</body>
+</html>
